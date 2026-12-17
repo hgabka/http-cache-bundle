@@ -1,0 +1,3 @@
+hg_http_cache:
+    clear: 'Oldal cache ürítése'
+    cleared: 'Az oldal cache kiürült.'

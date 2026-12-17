@@ -1,0 +1,53 @@
+<?php
+
+namespace Hgabka\HttpCacheBundle\DependencyInjection;
+
+use Hgabka\HttpCacheBundle\Controller\ClearController;
+use Hgabka\HttpCacheBundle\Proxy\CacheProxy;
+use Hgabka\HttpCacheBundle\Proxy\CacheStore;
+use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
+use Hgabka\HttpCacheBundle\Purger\NullPurger;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+/**
+ * Turns the reverse proxy of the FrameworkBundle on with our proxy and tag aware store, or wires
+ * an idle purger when the bundle is disabled.
+ */
+class HttpCachePass implements CompilerPassInterface
+{
+    public function process(ContainerBuilder $container): void
+    {
+        // the purge button needs a secured admin
+        foreach (['security.authorization_checker', 'security.csrf.token_manager', 'translator'] as $service) {
+            if (!$container->has($service)) {
+                $container->removeDefinition(ClearController::class);
+
+                break;
+            }
+        }
+
+        if (!$container->getParameter('hgabka_http_cache.enabled')) {
+            $container->setAlias(CachePurgerInterface::class, NullPurger::class);
+
+            return;
+        }
+
+        $directory = $container->hasParameter('kernel.share_dir') ? '%kernel.share_dir%' : '%kernel.cache_dir%';
+
+        $container->getDefinition('http_cache.store')
+            ->setClass(CacheStore::class)
+            ->setArguments([
+                $directory . '/http_cache',
+                '%hgabka_http_cache.ignored_query_params%',
+            ]);
+
+        $container->getDefinition('http_cache')
+            ->setClass(CacheProxy::class)
+            ->setPublic(true)
+            ->addMethodCall('setBypass', [
+                '%hgabka_http_cache.bypass_without_cookie%',
+                '%hgabka_http_cache.crawler_pattern%',
+            ]);
+    }
+}

@@ -1,0 +1,10 @@
+{% if is_granted('ROLE_HTTP_CACHE_PURGE') %}
+    <form method="post" action="{{ path('hgabka_http_cache_clear') }}" class="box box-default">
+        <div class="box-body">
+            <input type="hidden" name="_token" value="{{ csrf_token('hgabka_http_cache_clear') }}">
+            <button type="submit" class="btn btn-default">
+                <i class="fa fa-refresh" aria-hidden="true"></i> {{ 'hg_http_cache.clear'|trans({}, 'messages') }}
+            </button>
+        </div>
+    </form>
+{% endif %}

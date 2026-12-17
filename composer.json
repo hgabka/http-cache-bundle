@@ -1,0 +1,39 @@
+{
+    "name": "hgabka/http-cache-bundle",
+    "type": "symfony-bundle",
+    "description": "HTTP cache for CMS pages on the Symfony reverse proxy, purged when the content changes",
+    "keywords": ["cache", "http cache", "reverse proxy", "symfony"],
+    "homepage": "https://github.com/hgabka/http-cache-bundle",
+    "license": "MIT",
+    "authors": [
+        {"name": "Gabe", "email": "hgabka@gmail.com", "role": "Developer"}
+    ],
+    "require": {
+        "php": "^8.4",
+        "doctrine/doctrine-bundle": "^2.11|^3.0",
+        "doctrine/orm": "^3.0",
+        "symfony/console": "^7.3|^8.0",
+        "symfony/filesystem": "^7.3|^8.0",
+        "symfony/framework-bundle": "^7.3|^8.0",
+        "symfony/lock": "^7.3|^8.0",
+        "symfony/security-core": "^7.3|^8.0",
+        "symfony/security-csrf": "^7.3|^8.0",
+        "toflar/psr6-symfony-http-cache-store": "^4.3"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0|^12.0|^13.0"
+    },
+    "suggest": {
+        "sonata-project/block-bundle": "For the purge button block of the admin dashboard"
+    },
+    "autoload": {
+        "psr-4": {"Hgabka\\HttpCacheBundle\\": "src"}
+    },
+    "autoload-dev": {
+        "psr-4": {"Hgabka\\HttpCacheBundle\\Tests\\": "tests/"}
+    },
+    "scripts": {"test": "phpunit"},
+    "extra": {
+        "branch-alias": {"dev-master": "8.10.x-dev", "dev-v8": "8.10.x-dev"}
+    }
+}

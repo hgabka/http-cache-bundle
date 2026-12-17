@@ -1,0 +1,68 @@
+<?php
+
+namespace Hgabka\HttpCacheBundle;
+
+use Hgabka\HttpCacheBundle\DependencyInjection\HttpCachePass;
+use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+class HgabkaHttpCacheBundle extends AbstractBundle
+{
+    protected string $extensionAlias = 'hgabka_http_cache';
+
+    public function configure(DefinitionConfigurator $definition): void
+    {
+        $definition->rootNode()
+            ->children()
+                ->booleanNode('enabled')
+                    ->info('Turns the reverse proxy, the cache headers and the purging on (it cannot be an env variable)')
+                    ->defaultFalse()
+                ->end()
+                ->integerNode('default_shared_max_age')->min(1)->defaultValue(3600)->end()
+                ->scalarNode('bypass_without_cookie')
+                    ->info('Visitors without this cookie are passed to the application (e.g. for a language detection on the first visit)')
+                    ->defaultNull()
+                ->end()
+                ->scalarNode('crawler_pattern')
+                    ->info('User agents that are served from the cache even without the cookie above')
+                    ->defaultValue('/bot|crawl|spider|slurp|google|mediapartners|bingpreview|facebookexternalhit|embedly|quora link preview|lighthouse|pagespeed/i')
+                ->end()
+                ->arrayNode('ignored_query_params')
+                    ->info('Query parameters that do not change the page; a trailing * matches a prefix')
+                    ->scalarPrototype()->end()
+                    ->defaultValue(['utm_*', 'gclid', 'fbclid'])
+                ->end()
+                ->arrayNode('purge_on_change')
+                    ->info('Further entity classes, interfaces or namespaces (ending with \) whose change empties the cache')
+                    ->scalarPrototype()->end()
+                    ->defaultValue([])
+                ->end()
+            ->end()
+        ;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        foreach ($config as $name => $value) {
+            $container->parameters()->set('hgabka_http_cache.' . $name, $value);
+        }
+
+        $container->import('../config/services.php');
+
+        if ($config['enabled']) {
+            $container->import('../config/listeners.php');
+        }
+    }
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        $container->addCompilerPass(new HttpCachePass());
+    }
+}

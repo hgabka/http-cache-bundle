@@ -1,0 +1,21 @@
+<?php
+
+use Doctrine\ORM\Events;
+use Hgabka\HttpCacheBundle\EventListener\CacheHeaderListener;
+use Hgabka\HttpCacheBundle\EventListener\ContentChangeListener;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
+
+// imported only when the cache is enabled: the Doctrine tags cannot be taken back later
+return static function (ContainerConfigurator $container): void {
+    $services = $container->services()->defaults()->autowire()->autoconfigure();
+
+    $services->set(CacheHeaderListener::class)
+        ->arg('$defaultSharedMaxAge', param('hgabka_http_cache.default_shared_max_age'));
+
+    $services->set(ContentChangeListener::class)
+        ->arg('$watched', param('hgabka_http_cache.purge_on_change'))
+        ->tag('doctrine.event_listener', ['event' => Events::onFlush])
+        ->tag('doctrine.event_listener', ['event' => Events::postFlush]);
+};

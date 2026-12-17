@@ -1,0 +1,3 @@
+hg_http_cache:
+    clear: 'Empty the page cache'
+    cleared: 'The page cache has been emptied.'
