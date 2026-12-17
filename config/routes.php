@@ -7,5 +7,5 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 return static function (RoutingConfigurator $routes): void {
     $routes->add('hgabka_http_cache_clear', '/http-cache/clear')
         ->controller(ClearController::class)
-        ->methods(['POST']);
+        ->methods(['GET']);
 };

@@ -3,6 +3,7 @@
 namespace Hgabka\HttpCacheBundle\DependencyInjection;
 
 use Hgabka\HttpCacheBundle\Controller\ClearController;
+use Hgabka\HttpCacheBundle\EventListener\AdminMenuListener;
 use Hgabka\HttpCacheBundle\Proxy\CacheProxy;
 use Hgabka\HttpCacheBundle\Proxy\CacheStore;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
@@ -18,10 +19,11 @@ class HttpCachePass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {
-        // the purge button needs a secured admin
+        // the purge link needs a secured admin
         foreach (['security.authorization_checker', 'security.csrf.token_manager', 'translator'] as $service) {
             if (!$container->has($service)) {
                 $container->removeDefinition(ClearController::class);
+                $container->removeDefinition(AdminMenuListener::class);
 
                 break;
             }
@@ -29,6 +31,8 @@ class HttpCachePass implements CompilerPassInterface
 
         if (!$container->getParameter('hgabka_http_cache.enabled')) {
             $container->setAlias(CachePurgerInterface::class, NullPurger::class);
+            // nothing to empty: no link in the menu
+            $container->removeDefinition(AdminMenuListener::class);
 
             return;
         }

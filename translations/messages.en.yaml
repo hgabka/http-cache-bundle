@@ -1,3 +1,4 @@
 hg_http_cache:
+    group: 'Cache'
     clear: 'Empty the page cache'
     cleared: 'The page cache has been emptied.'
