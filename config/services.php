@@ -1,12 +1,12 @@
 <?php
 
-use Hgabka\HttpCacheBundle\Block\PurgeBlockService;
 use Hgabka\HttpCacheBundle\Command\ClearCommand;
 use Hgabka\HttpCacheBundle\Controller\ClearController;
+use Hgabka\HttpCacheBundle\EventListener\AdminMenuListener;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
 use Hgabka\HttpCacheBundle\Purger\NullPurger;
 use Hgabka\HttpCacheBundle\Purger\StorePurger;
-use Sonata\BlockBundle\Block\Service\AbstractBlockService;
+use Sonata\AdminBundle\Event\ConfigureMenuEvent;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -22,7 +22,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ClearCommand::class);
     $services->set(ClearController::class)->public()->tag('controller.service_arguments');
 
-    if (class_exists(AbstractBlockService::class)) {
-        $services->set('hgabka_http_cache.block.purge', PurgeBlockService::class)->tag('sonata.block');
+    if (class_exists(ConfigureMenuEvent::class)) {
+        $services->set(AdminMenuListener::class);
     }
 };

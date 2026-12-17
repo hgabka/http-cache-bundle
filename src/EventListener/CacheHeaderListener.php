@@ -3,6 +3,7 @@
 namespace Hgabka\HttpCacheBundle\EventListener;
 
 use Hgabka\HttpCacheBundle\Attribute\HttpCache;
+use Hgabka\HttpCacheBundle\Csrf\TrackingTokenStorage;
 use ReflectionClass;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
@@ -66,7 +67,7 @@ final class CacheHeaderListener
             || $request->attributes->has(self::HAS_FLASHES)
             // a logged in user may see more (e.g. restricted menu items)
             || null !== $this->tokenStorage?->getToken()
-            || $this->hasSessionCsrfToken($request)
+            || $request->attributes->has(TrackingTokenStorage::USED)
         ) {
             return;
         }
@@ -119,23 +120,5 @@ final class CacheHeaderListener
         }
 
         return null;
-    }
-
-    /**
-     * A CSRF token kept in the session belongs to one visitor (stateless tokens do not get there).
-     */
-    private function hasSessionCsrfToken(Request $request): bool
-    {
-        if (!$request->hasSession() || !$request->getSession()->isStarted()) {
-            return false;
-        }
-
-        foreach (array_keys($request->getSession()->all()) as $key) {
-            if (str_starts_with((string) $key, '_csrf/')) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

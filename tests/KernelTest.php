@@ -2,11 +2,14 @@
 
 namespace Hgabka\HttpCacheBundle\Tests;
 
+use Hgabka\HttpCacheBundle\DependencyInjection\HttpCachePass;
+use Hgabka\HttpCacheBundle\EventListener\AdminMenuListener;
 use Hgabka\HttpCacheBundle\HgabkaHttpCacheBundle;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
 use Hgabka\HttpCacheBundle\Purger\StorePurger;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -92,6 +95,19 @@ class KernelTest extends TestCase
         $extension->load([['enabled' => false]], $container);
 
         $this->assertSame([], $container->findTaggedServiceIds('doctrine.event_listener'));
+    }
+
+    public function testDisabledBundleHasNoMenuLink(): void
+    {
+        $container = new ContainerBuilder(new ParameterBag(['hgabka_http_cache.enabled' => false]));
+        foreach (['security.authorization_checker', 'security.csrf.token_manager', 'translator'] as $id) {
+            $container->register($id, stdClass::class);
+        }
+        $container->register(AdminMenuListener::class);
+
+        (new HttpCachePass())->process($container);
+
+        $this->assertFalse($container->hasDefinition(AdminMenuListener::class));
     }
 
     /**

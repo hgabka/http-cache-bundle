@@ -3,10 +3,12 @@
 namespace Hgabka\HttpCacheBundle\Tests;
 
 use Hgabka\HttpCacheBundle\Attribute\HttpCache;
+use Hgabka\HttpCacheBundle\Csrf\TrackingTokenStorage;
 use Hgabka\HttpCacheBundle\EventListener\CacheHeaderListener;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -16,6 +18,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Csrf\TokenStorage\TokenStorageInterface as CsrfStorage;
 
 #[CoversClass(CacheHeaderListener::class)]
 class CacheHeaderListenerTest extends TestCase
@@ -81,14 +84,27 @@ class CacheHeaderListenerTest extends TestCase
         $this->assertNotPublic($this->handle($request, listener: $listener));
     }
 
-    public function testSessionCsrfTokenIsNotCached(): void
+    public function testPageUsingACsrfTokenOfTheSessionIsNotCached(): void
+    {
+        $request = $this->pageRequest(CachedPage::class);
+        $stack = new RequestStack();
+        $stack->push($request);
+        $inner = $this->createStub(CsrfStorage::class);
+        $inner->method('getToken')->willReturn('secret');
+
+        (new TrackingTokenStorage($inner, $stack))->getToken('contact');
+
+        $this->assertNotPublic($this->handle($request));
+    }
+
+    public function testTokenOfAnotherPageInTheSessionDoesNotMatter(): void
     {
         $request = $this->pageRequest(CachedPage::class);
         $session = new Session(new MockArraySessionStorage());
-        $session->set('_csrf/submit', 'secret');
+        $session->set('_csrf/some_admin_form', 'secret');
         $request->setSession($session);
 
-        $this->assertNotPublic($this->handle($request));
+        $this->assertTrue($this->handle($request)->headers->hasCacheControlDirective('public'));
     }
 
     private function assertNotPublic(Response $response): void

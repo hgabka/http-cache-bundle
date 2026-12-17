@@ -30,7 +30,7 @@ final readonly class ClearController
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $token = new CsrfToken(self::TOKEN_ID, (string) $request->request->get('_token'));
+        $token = new CsrfToken(self::TOKEN_ID, (string) $request->query->get('_token'));
         if (!$this->authorizationChecker->isGranted(self::ROLE) || !$this->csrfTokenManager->isTokenValid($token)) {
             throw new AccessDeniedException();
         }
@@ -42,7 +42,7 @@ final readonly class ClearController
             $session->getFlashBag()->add('sonata_flash_success', $this->translator->trans('hg_http_cache.cleared'));
         }
 
-        // back to where the button was, but never to another site
+        // back to where the link was, but never to another site
         $referer = (string) $request->headers->get('referer');
         $target = str_starts_with($referer, $request->getSchemeAndHttpHost() . '/') ? $referer : $request->getBaseUrl() . '/';
 

@@ -27,19 +27,17 @@ Más route-on: `defaults: ['_http_cache' => 600]`.
 
 ## Ami soha nem kerül a cache-be
 
-Előnézet, nem 200-as vagy nem GET válasz, bejelentkezett felhasználó oldala, függő flash üzenetet vagy sessionben tárolt CSRF tokent tartalmazó oldal.
+Előnézet, nem 200-as vagy nem GET válasz, bejelentkezett felhasználó oldala, függő flash üzenetet vagy a sessionben tárolt CSRF tokent használó oldal.
 
 ## Ürítés
 
-A teljes cache ürül, ha tartalmi entitás változik (node, oldal, pagepart, menü, beállítás, média, SEO, fordítás és a `purge_on_change`), parancssorból (cron) mentve is. Kézzel: `bin/console hgabka:http-cache:clear`, vagy az admin gombbal:
+A teljes cache ürül, ha tartalmi entitás változik (node, oldal, pagepart, menü, beállítás, média, SEO, fordítás és a `purge_on_change`), parancssorból (cron) mentve is. Kézzel: `bin/console hgabka:http-cache:clear`, vagy az admin menü „Cache” csoportjában az „Oldal cache ürítése” linkkel (kikapcsolt cache mellett a menüpont nem jelenik meg):
 
 ```yaml
 # config/routes.yaml
 hgabka_http_cache:
     resource: '@HgabkaHttpCacheBundle/config/routes.php'
     prefix: /admin
-# sonata_admin.yaml: dashboard.blocks: [{ type: hgabka_http_cache.block.purge, position: top }]
-#                    sonata_block.blocks: hgabka_http_cache.block.purge: { contexts: [admin] }
 # security.yaml: az adminok kapják meg a ROLE_HTTP_CACHE_PURGE szerepkört
 ```
 
@@ -54,3 +52,7 @@ hgabka_http_cache:
 
 ### 8.10.0
 - Első kiadás.
+
+### 8.11.0
+- Az admin gomb helyett „Cache” csoport a bal oldali menüben. A `hgabka_http_cache.block.purge` blokk megszűnt: a `sonata_admin.yaml`-ból törölni kell.
+- Javítás: ha a látogató sessionjében egy másik (pl. admin) űrlap CSRF tokenje volt, egyik oldal sem került a cache-be. Most csak a tokent ténylegesen használó oldal marad ki.
