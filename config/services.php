@@ -3,6 +3,7 @@
 use Hgabka\HttpCacheBundle\Command\ClearCommand;
 use Hgabka\HttpCacheBundle\Controller\ClearController;
 use Hgabka\HttpCacheBundle\EventListener\AdminMenuListener;
+use Hgabka\HttpCacheBundle\Purger\CacheClearer;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
 use Hgabka\HttpCacheBundle\Purger\NullPurger;
 use Hgabka\HttpCacheBundle\Purger\StorePurger;
@@ -19,6 +20,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set(NullPurger::class);
     $services->alias(CachePurgerInterface::class, StorePurger::class);
 
+    $services->set(CacheClearer::class)->tag('kernel.cache_clearer');
     $services->set(ClearCommand::class);
     $services->set(ClearController::class)->public()->tag('controller.service_arguments');
 

@@ -61,6 +61,19 @@ class KernelTest extends TestCase
         $this->assertNotSame($first->getContent(), $this->get($kernel, '/cached')->getContent());
     }
 
+    public function testCacheClearEmptiesTheHttpCacheToo(): void
+    {
+        $kernel = $this->kernel();
+        $first = $this->get($kernel, '/cached')->getContent();
+        $this->assertSame($first, $this->get($kernel, '/cached')->getContent());
+
+        // what "cache:clear" calls
+        $kernel->boot();
+        $kernel->getContainer()->get('test_clearer')->clear($kernel->getCacheDir());
+
+        $this->assertNotSame($first, $this->get($kernel, '/cached')->getContent());
+    }
+
     public function testRouteWithoutTheSettingIsNotStored(): void
     {
         $kernel = $this->kernel();
@@ -176,6 +189,7 @@ class KernelTest extends TestCase
                 $container->extension('framework', ['secret' => 's', 'test' => false]);
                 $container->extension('hgabka_http_cache', $this->config);
                 $container->services()->alias('test_purger', CachePurgerInterface::class)->public();
+                $container->services()->alias('test_clearer', 'cache_clearer')->public();
                 $container->services()->set('logger', \Psr\Log\NullLogger::class);
             }
 

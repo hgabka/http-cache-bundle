@@ -31,7 +31,7 @@ Előnézet, nem 200-as vagy nem GET válasz, bejelentkezett felhasználó oldala
 
 ## Ürítés
 
-A teljes cache ürül, ha tartalmi entitás változik (node, oldal, pagepart, menü, beállítás, média, SEO, fordítás és a `purge_on_change`), parancssorból (cron) mentve is. Kézzel: `bin/console hgabka:http-cache:clear`, vagy az admin menü „Cache” csoportjában az „Oldal cache ürítése” linkkel (kikapcsolt cache mellett a menüpont nem jelenik meg):
+A teljes cache ürül, ha tartalmi entitás változik (node, oldal, pagepart, menü, beállítás, média, SEO, fordítás és a `purge_on_change`), parancssorból (cron) mentve is. A `bin/console cache:clear` is üríti, ezért telepítéskor nincs vele külön teendő. Kézzel: `bin/console hgabka:http-cache:clear`, vagy az admin menü „Cache” csoportjában az „Oldal cache ürítése” linkkel (kikapcsolt cache mellett a menüpont nem jelenik meg):
 
 ```yaml
 # config/routes.yaml
@@ -56,3 +56,6 @@ hgabka_http_cache:
 ### 8.11.0
 - Az admin gomb helyett „Cache” csoport a bal oldali menüben. A `hgabka_http_cache.block.purge` blokk megszűnt: a `sonata_admin.yaml`-ból törölni kell.
 - Javítás: ha a látogató sessionjében egy másik (pl. admin) űrlap CSRF tokenje volt, egyik oldal sem került a cache-be. Most csak a tokent ténylegesen használó oldal marad ki.
+
+### 8.11.1
+- A `cache:clear` a HTTP cache-t is üríti (eddig megmaradt, helyben frissített szerveren telepítés után a régi oldalak látszottak).
