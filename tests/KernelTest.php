@@ -6,6 +6,7 @@ use Hgabka\HttpCacheBundle\DependencyInjection\HttpCachePass;
 use Hgabka\HttpCacheBundle\EventListener\AdminMenuListener;
 use Hgabka\HttpCacheBundle\HgabkaHttpCacheBundle;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
+use Hgabka\HttpCacheBundle\Purger\NotifyingPurger;
 use Hgabka\HttpCacheBundle\Purger\StorePurger;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -90,6 +91,33 @@ class KernelTest extends TestCase
         $this->assertSame($stored, $this->get($kernel, '/cached?c=1', $cookie)->getContent());
         $this->assertNotSame($stored, $this->get($kernel, '/cached?c=1')->getContent());
         $this->assertSame($stored, $this->get($kernel, '/cached?c=1', [], 'Googlebot')->getContent());
+    }
+
+    public function testConfiguredTargetsTurnThePurgerIntoTheNotifyingOne(): void
+    {
+        $kernel = $this->kernel(['notify' => ['frontend' => ['url' => 'https://front.example/hook', 'secret' => 'x']]]);
+        $kernel->boot();
+
+        $this->assertInstanceOf(NotifyingPurger::class, $kernel->getContainer()->get('test_purger'));
+    }
+
+    public function testTheNotificationGoesOutWhenTheRequestIsTerminated(): void
+    {
+        $kernel = $this->kernel(['notify' => ['frontend' => ['url' => 'https://front.example/hook', 'secret' => 'x']]]);
+        $kernel->boot();
+
+        $listeners = array_map(static fn (array $listener): string => $listener[0]::class, $kernel->getContainer()->get('event_dispatcher')->getListeners('kernel.terminate'));
+        $this->assertContains(NotifyingPurger::class, $listeners);
+        $listeners = array_map(static fn (array $listener): string => $listener[0]::class, $kernel->getContainer()->get('event_dispatcher')->getListeners('console.terminate'));
+        $this->assertContains(NotifyingPurger::class, $listeners);
+    }
+
+    public function testNoTargetsKeepTheStorePurger(): void
+    {
+        $kernel = $this->kernel();
+        $kernel->boot();
+
+        $this->assertInstanceOf(StorePurger::class, $kernel->getContainer()->get('test_purger'));
     }
 
     public function testDisabledBundleChangesNothing(): void

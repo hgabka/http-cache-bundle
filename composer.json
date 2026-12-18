@@ -23,10 +23,12 @@
     "require-dev": {
         "knplabs/knp-menu": "^3.0",
         "phpunit/phpunit": "^11.0|^12.0|^13.0",
-        "sonata-project/admin-bundle": "^4.0"
+        "sonata-project/admin-bundle": "^4.0",
+        "symfony/http-client": "^7.3|^8.0"
     },
     "suggest": {
-        "sonata-project/admin-bundle": "For the Cache group of the admin menu"
+        "sonata-project/admin-bundle": "For the Cache group of the admin menu",
+        "symfony/http-client": "To notify the configured URLs (hgabka_http_cache.notify) when the content changes"
     },
     "autoload": {
         "psr-4": {"Hgabka\\HttpCacheBundle\\": "src"}

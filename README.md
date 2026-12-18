@@ -41,6 +41,26 @@ hgabka_http_cache:
 # security.yaml: az adminok kapják meg a ROLE_HTTP_CACHE_PURGE szerepkört
 ```
 
+## Értesítés külső rendszereknek
+
+Ha az oldalt más is cache-eli vagy a tartalomból épít (CDN, külön frontend, keresőindex), a bundle a cache ürítése után aláírt POST kérést küld a megadott URL-ekre. Ehhez kell a `symfony/http-client`.
+
+```yaml
+hgabka_http_cache:
+    notify:
+        frontend:
+            url: '%env(FRONTEND_HOOK_URL)%'
+            secret: '%env(FRONTEND_HOOK_SECRET)%'
+            timeout: 3            # másodperc, alapból 3
+```
+
+A kérés törzse JSON: `{"event": "content.changed", "all": true, "tags": [], "occurred_at": "..."}`. Fejlécek:
+
+- `X-Hgabka-Timestamp`: unix idő
+- `X-Hgabka-Signature`: `sha256=` + a `"<timestamp>.<törzs>"` HMAC-SHA256 értéke a cél titkával
+
+A fogadónak ellenőriznie kell az aláírást, és elutasítani a régi időbélyegű kéréseket. Az értesítés a válasz elküldése után (`kernel.terminate`, konzolon `console.terminate`, workerben az üzenet után) megy ki, kérésenként egyszer, ezért a mentést nem lassítja. A nem elérhető cél csak naplóba kerül, újrapróbálkozás nincs. A payloadot a `NotificationPayloadEvent` listenerével lehet célonként átalakítani.
+
 ## Tudnivalók
 
 - Minden válasz tárolódik, amit az alkalmazás maga `public`-nak jelöl (a `public` ezt jelenti).
@@ -59,3 +79,6 @@ hgabka_http_cache:
 
 ### 8.11.1
 - A `cache:clear` a HTTP cache-t is üríti (eddig megmaradt, helyben frissített szerveren telepítés után a régi oldalak látszottak).
+
+### Következő kiadás
+- `notify`: aláírt webhook a cache ürítése után (`NotifyingPurger`, `NotificationPayloadEvent`).
