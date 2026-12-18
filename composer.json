@@ -69,5 +69,59 @@
             "dev-master": "8.10.x-dev",
             "dev-v8": "8.10.x-dev"
         }
-    }
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/logger-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/node-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/media-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/settings-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/seo-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/doctrine-translatable.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/doctrine-translatable-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/email-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/simple-content-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/i18n-routing-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/acl-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/security-acl.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/pagepart-bundle.git"
+        }
+    ]
 }
