@@ -3,10 +3,18 @@
 namespace Hgabka\HttpCacheBundle;
 
 use Hgabka\HttpCacheBundle\DependencyInjection\HttpCachePass;
+use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
+use Hgabka\HttpCacheBundle\Purger\NotifyingPurger;
+use Hgabka\HttpCacheBundle\Purger\StorePurger;
+use LogicException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 class HgabkaHttpCacheBundle extends AbstractBundle
 {
@@ -39,6 +47,18 @@ class HgabkaHttpCacheBundle extends AbstractBundle
                     ->scalarPrototype()->end()
                     ->defaultValue([])
                 ->end()
+                ->arrayNode('notify')
+                    ->info('URLs that get a signed POST after the cache was emptied (needs symfony/http-client)')
+                    ->useAttributeAsKey('name')
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('url')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('secret')->isRequired()->cannotBeEmpty()->info('Signs the request (HMAC-SHA256)')->end()
+                            ->floatNode('timeout')->min(0.1)->defaultValue(3.0)->end()
+                        ->end()
+                    ->end()
+                    ->defaultValue([])
+                ->end()
             ->end()
         ;
     }
@@ -55,7 +75,19 @@ class HgabkaHttpCacheBundle extends AbstractBundle
         $container->import('../config/services.php');
 
         if ($config['enabled']) {
+            if ([] !== $config['notify'] && !interface_exists(HttpClientInterface::class)) {
+                throw new LogicException('The hgabka_http_cache.notify option needs the symfony/http-client package.');
+            }
+
             $container->import('../config/listeners.php');
+
+            if ([] !== $config['notify']) {
+                $services = $container->services()->defaults()->autowire()->autoconfigure();
+                $services->set(NotifyingPurger::class)
+                    ->arg('$inner', service(StorePurger::class))
+                    ->arg('$targets', param('hgabka_http_cache.notify'));
+                $services->alias(CachePurgerInterface::class, NotifyingPurger::class);
+            }
         }
     }
 
