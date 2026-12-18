@@ -77,15 +77,15 @@
         },
         {
             "type": "vcs",
-            "url": "git@github.com:hgabka/node-bundle.git"
-        },
-        {
-            "type": "vcs",
             "url": "git@github.com:hgabka/media-bundle.git"
         },
         {
             "type": "vcs",
             "url": "git@github.com:hgabka/settings-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/utils-bundle.git"
         },
         {
             "type": "vcs",
@@ -122,6 +122,10 @@
         {
             "type": "vcs",
             "url": "git@github.com:hgabka/pagepart-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/node-bundle.git"
         }
     ]
 }
