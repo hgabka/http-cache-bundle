@@ -61,6 +61,42 @@ A kérés törzse JSON: `{"event": "content.changed", "all": true, "tags": [], "
 
 A fogadónak ellenőriznie kell az aláírást, és elutasítani a régi időbélyegű kéréseket. Az értesítés a válasz elküldése után (`kernel.terminate`, konzolon `console.terminate`, workerben az üzenet után) megy ki, kérésenként egyszer, ezért a mentést nem lassítja. A nem elérhető cél csak naplóba kerül, újrapróbálkozás nincs. A payloadot a `NotificationPayloadEvent` listenerével lehet célonként átalakítani.
 
+### A fogadó oldal (példa: Next.js)
+
+A fogadónak ellenőriznie kell az aláírást és az időbélyeget (a régi kérés visszajátszása ellen). Egy Next.js route handler, amely a tartalom változásakor kiüríti a frontend cache-ét (`app/api/revalidate/route.ts`):
+
+```ts
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
+
+export async function POST(request: Request) {
+    const body = await request.text();
+    const timestamp = request.headers.get('x-hgabka-timestamp') ?? '';
+    const signature = request.headers.get('x-hgabka-signature') ?? '';
+
+    // a régi kérés nem játszható vissza
+    if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
+        return new Response('stale', { status: 400 });
+    }
+
+    const expected = 'sha256=' + createHmac('sha256', process.env.REVALIDATE_SECRET!)
+        .update(`${timestamp}.${body}`)
+        .digest('hex');
+    const given = Buffer.from(signature);
+    const wanted = Buffer.from(expected);
+    if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
+        return new Response('forbidden', { status: 403 });
+    }
+
+    // a payload: { event: 'content.changed', all: true, tags: [], occurred_at: '...' }
+    revalidatePath('/', 'layout');
+
+    return Response.json({ revalidated: true });
+}
+```
+
+A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. A Symfony oldalon a konfiguráció: `url: 'https://pelda.hu/api/revalidate'`. Egy kérés egy teljes ürítést jelent (`all: true`), ezért az egész oldalt (`layout`) érdemes újragenerálni; ha célzott érvénytelenítés kell, a `NotificationPayloadEvent` listenerével a payload kiegészíthető az érintett útvonalakkal.
+
 ## Tudnivalók
 
 - Minden válasz tárolódik, amit az alkalmazás maga `public`-nak jelöl (a `public` ezt jelenti).
@@ -83,3 +119,7 @@ A fogadónak ellenőriznie kell az aláírást, és elutasítani a régi időbé
 ### 8.12.0
 - Új: `notify` beállítás, aláírt webhook a cache ürítése után. Az értesítés kérésenként egyszer megy ki, a válasz elküldése után, a mentést nem lassítja, a nem elérhető cél csak naplóba kerül. Lásd: „Értesítés külső rendszereknek”. Ehhez kell a `symfony/http-client`; `notify` nélkül semmi nem változik.
 - Új: `NotificationPayloadEvent`, amellyel a payload célonként átalakítható.
+
+## 8.12.1
+
+- README: példa az értesítés fogadójára (Next.js route handler aláírás- és időbélyeg-ellenőrzéssel).
