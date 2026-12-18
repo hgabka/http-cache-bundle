@@ -80,5 +80,6 @@ A fogadónak ellenőriznie kell az aláírást, és elutasítani a régi időbé
 ### 8.11.1
 - A `cache:clear` a HTTP cache-t is üríti (eddig megmaradt, helyben frissített szerveren telepítés után a régi oldalak látszottak).
 
-### Következő kiadás
-- `notify`: aláírt webhook a cache ürítése után (`NotifyingPurger`, `NotificationPayloadEvent`).
+### 8.12.0
+- Új: `notify` beállítás, aláírt webhook a cache ürítése után. Az értesítés kérésenként egyszer megy ki, a válasz elküldése után, a mentést nem lassítja, a nem elérhető cél csak naplóba kerül. Lásd: „Értesítés külső rendszereknek”. Ehhez kell a `symfony/http-client`; `notify` nélkül semmi nem változik.
+- Új: `NotificationPayloadEvent`, amellyel a payload célonként átalakítható.
