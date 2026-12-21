@@ -92,7 +92,7 @@ class CacheHeaderListenerTest extends TestCase
         $inner = $this->createStub(CsrfStorage::class);
         $inner->method('getToken')->willReturn('secret');
 
-        (new TrackingTokenStorage($inner, $stack))->getToken('contact');
+        new TrackingTokenStorage($inner, $stack)->getToken('contact');
 
         $this->assertNotPublic($this->handle($request));
     }

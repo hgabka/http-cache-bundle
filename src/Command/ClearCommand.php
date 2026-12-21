@@ -8,9 +8,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(name: 'hgabka:http-cache:clear', description: 'Empties the HTTP cache of the pages')]
-final class ClearCommand
+final readonly class ClearCommand
 {
-    public function __construct(private readonly CachePurgerInterface $purger)
+    public function __construct(private CachePurgerInterface $purger)
     {
     }
 

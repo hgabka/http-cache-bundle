@@ -23,13 +23,13 @@ use function is_string;
  * A page asks for it with the #[HttpCache] attribute on the page entity (CMS pages), or a route with
  * the "_http_cache" default (true, or the shared max age in seconds).
  */
-final class CacheHeaderListener
+final readonly class CacheHeaderListener
 {
     private const string HAS_FLASHES = '_http_cache_has_flashes';
 
     public function __construct(
-        private readonly int $defaultSharedMaxAge,
-        private readonly ?TokenStorageInterface $tokenStorage = null,
+        private int $defaultSharedMaxAge,
+        private ?TokenStorageInterface $tokenStorage = null,
     ) {
     }
 

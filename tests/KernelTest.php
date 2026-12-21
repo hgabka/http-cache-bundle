@@ -37,7 +37,7 @@ class KernelTest extends TestCase
 
     public static function tearDownAfterClass(): void
     {
-        (new Filesystem())->remove(self::$directory);
+        new Filesystem()->remove(self::$directory);
     }
 
     public function testCachedPageIsServedWithoutTheApplicationUntilPurged(): void
@@ -132,7 +132,7 @@ class KernelTest extends TestCase
     public function testDisabledBundleRegistersNoDoctrineListener(): void
     {
         $container = new ContainerBuilder(new ParameterBag(['kernel.environment' => 'test', 'kernel.build_dir' => self::$directory]));
-        $extension = (new HgabkaHttpCacheBundle())->getContainerExtension();
+        $extension = new HgabkaHttpCacheBundle()->getContainerExtension();
         $extension->load([['enabled' => false]], $container);
 
         $this->assertSame([], $container->findTaggedServiceIds('doctrine.event_listener'));
@@ -146,7 +146,7 @@ class KernelTest extends TestCase
         }
         $container->register(AdminMenuListener::class);
 
-        (new HttpCachePass())->process($container);
+        new HttpCachePass()->process($container);
 
         $this->assertFalse($container->hasDefinition(AdminMenuListener::class));
     }
