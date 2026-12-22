@@ -124,6 +124,6 @@ A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. 
 
 - README: példa az értesítés fogadójára (Next.js route handler aláírás- és időbélyeg-ellenőrzéssel).
 
-## Következő kiadás
+## 8.12.5
 
 - Új: `CacheHeaderListener::MAX_AGE_CAP` (`_http_cache_max_age_cap` kérésattribútum, másodperc): ha az oldal tartalma magától megváltozik (pl. időzített pagepart), az oldal ennél tovább nem tárolódik; 0 esetén nem tárolódik. A megadott `s-maxage`-et csak csökkenti.
