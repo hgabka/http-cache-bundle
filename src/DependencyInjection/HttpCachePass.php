@@ -10,13 +10,21 @@ use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
 use Hgabka\HttpCacheBundle\Purger\NullPurger;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 
 /**
  * Turns the reverse proxy of the FrameworkBundle on with our proxy and tag aware store, or wires
  * an idle purger when the bundle is disabled.
  */
-class HttpCachePass implements CompilerPassInterface
+readonly class HttpCachePass implements CompilerPassInterface
 {
+    /**
+     * @throws InvalidArgumentException
+     * @throws ParameterNotFoundException
+     * @throws ServiceNotFoundException
+     */
     public function process(ContainerBuilder $container): void
     {
         // the purge link needs a secured admin

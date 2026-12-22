@@ -3,6 +3,9 @@
 namespace Hgabka\HttpCacheBundle\Controller;
 
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -27,6 +30,9 @@ final readonly class ClearController
 
     /**
      * @throws AccessDeniedException
+     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws SessionNotFoundException
      */
     public function __invoke(Request $request): RedirectResponse
     {
