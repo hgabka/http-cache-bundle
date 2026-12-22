@@ -6,6 +6,7 @@ use Hgabka\HttpCacheBundle\DependencyInjection\HttpCachePass;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
 use Hgabka\HttpCacheBundle\Purger\NotifyingPurger;
 use Hgabka\HttpCacheBundle\Purger\StorePurger;
+use InvalidArgumentException;
 use LogicException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -20,6 +21,9 @@ class HgabkaHttpCacheBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'hgabka_http_cache';
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -65,6 +69,9 @@ class HgabkaHttpCacheBundle extends AbstractBundle
 
     /**
      * @param array<string, mixed> $config
+     *
+     * @throws LogicException
+     * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {

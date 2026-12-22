@@ -3,8 +3,11 @@
 namespace Hgabka\HttpCacheBundle\EventListener;
 
 use Hgabka\HttpCacheBundle\Controller\ClearController;
+use InvalidArgumentException;
 use Sonata\AdminBundle\Event\ConfigureMenuEvent;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Routing\Exception\InvalidParameterException;
+use Symfony\Component\Routing\Exception\MissingMandatoryParametersException;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -23,6 +26,11 @@ final readonly class AdminMenuListener
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws InvalidParameterException
+     * @throws MissingMandatoryParametersException
+     */
     public function __invoke(ConfigureMenuEvent $event): void
     {
         if (!$this->authorizationChecker->isGranted(ClearController::ROLE)) {

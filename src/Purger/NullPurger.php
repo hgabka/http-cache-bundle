@@ -5,7 +5,7 @@ namespace Hgabka\HttpCacheBundle\Purger;
 /**
  * Used while the cache is disabled.
  */
-final class NullPurger implements CachePurgerInterface
+final readonly class NullPurger implements CachePurgerInterface
 {
     public function purgeAll(): void
     {

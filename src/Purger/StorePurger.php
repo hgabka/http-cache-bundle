@@ -2,6 +2,7 @@
 
 namespace Hgabka\HttpCacheBundle\Purger;
 
+use RuntimeException;
 use Toflar\Psr6HttpCacheStore\Psr6Store;
 
 /**
@@ -18,6 +19,9 @@ final readonly class StorePurger implements CachePurgerInterface
         $this->store->clear();
     }
 
+    /**
+     * @throws RuntimeException
+     */
     public function purgeTags(array $tags): void
     {
         $this->store->invalidateTags($tags);

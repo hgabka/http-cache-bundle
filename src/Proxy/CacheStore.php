@@ -3,6 +3,7 @@
 namespace Hgabka\HttpCacheBundle\Proxy;
 
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Lock\Exception\LockStorageException;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\FlockStore;
 use Toflar\Psr6HttpCacheStore\Psr6Store;
@@ -13,6 +14,8 @@ class CacheStore extends Psr6Store
 {
     /**
      * @param list<string> $ignoredQueryParams
+     *
+     * @throws LockStorageException
      */
     public function __construct(string $directory, private readonly array $ignoredQueryParams = [])
     {

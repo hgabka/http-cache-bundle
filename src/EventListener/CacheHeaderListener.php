@@ -6,6 +6,8 @@ use Hgabka\HttpCacheBundle\Attribute\HttpCache;
 use Hgabka\HttpCacheBundle\Csrf\TrackingTokenStorage;
 use ReflectionClass;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
+use Symfony\Component\HttpFoundation\Exception\UnexpectedValueException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -35,6 +37,9 @@ final readonly class CacheHeaderListener
 
     /**
      * Flash messages are gone by the time of the response: they have to be noticed before the rendering.
+     *
+     * @throws SessionNotFoundException
+     * @throws UnexpectedValueException
      */
     #[AsEventListener(event: KernelEvents::CONTROLLER)]
     public function onKernelController(ControllerEvent $event): void
@@ -51,6 +56,9 @@ final readonly class CacheHeaderListener
     }
 
     // before the session listener (-1000), which would make the response private
+    /**
+     * @throws UnexpectedValueException
+     */
     #[AsEventListener(event: KernelEvents::RESPONSE, priority: -900)]
     public function onKernelResponse(ResponseEvent $event): void
     {
@@ -80,6 +88,9 @@ final readonly class CacheHeaderListener
         $response->setMaxAge(0);
     }
 
+    /**
+     * @throws UnexpectedValueException
+     */
     private function getSharedMaxAge(Request $request): ?int
     {
         if ($request->attributes->getBoolean('preview')) {
