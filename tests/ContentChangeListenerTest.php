@@ -67,6 +67,7 @@ class ContentChangeListenerTest extends TestCase
         $uow->method('getScheduledEntityInsertions')->willReturn([]);
         $uow->method('getScheduledEntityUpdates')->willReturn([new stdClass()]);
         $uow->method('getScheduledEntityDeletions')->willReturn([]);
+        $uow->method('getEntityChangeSet')->willReturn([]);
         $uow->method('getScheduledCollectionUpdates')->willReturn([]);
         $uow->method('getScheduledCollectionDeletions')->willReturn([]);
 

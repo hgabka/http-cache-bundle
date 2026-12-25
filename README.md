@@ -54,12 +54,22 @@ hgabka_http_cache:
             timeout: 3            # másodperc, alapból 3
 ```
 
-A kérés törzse JSON: `{"event": "content.changed", "all": true, "tags": [], "occurred_at": "..."}`. Fejlécek:
+A kérés törzse JSON: `{"event": "content.changed", "all": true, "tags": [], "occurred_at": "...", "scope": "pages", "pages": [{"id": 7, "locale": "hu", "url": "rolunk", "parentUrl": ""}]}`. Fejlécek:
 
 - `X-Hgabka-Timestamp`: unix idő
 - `X-Hgabka-Signature`: `sha256=` + a `"<timestamp>.<törzs>"` HMAC-SHA256 értéke a cél titkával
 
 A fogadónak ellenőriznie kell az aláírást, és elutasítani a régi időbélyegű kéréseket. Az értesítés a válasz elküldése után (`kernel.terminate`, konzolon `console.terminate`, workerben az üzenet után) megy ki, kérésenként egyszer, ezért a mentést nem lassítja. A nem elérhető cél csak naplóba kerül, újrapróbálkozás nincs. A payloadot a `NotificationPayloadEvent` listenerével lehet célonként átalakítani.
+
+### Célzott értesítés (`scope`, `pages`)
+
+Az `all` azt jelenti, hogy a Symfony oldal cache-e kiürült. A `scope` azt, hogy a fogadónak mit kell frissítenie:
+
+- `pages`: csak a `pages`-ben felsorolt oldalak tartalma (szöveg, pagepartok, SEO, oldaltípus mezői) változott. Az `url` a headless API alakja (üres: főoldal), a `parentUrl` a szülő oldalé (listákhoz), a legfelső oldalnál `null`.
+- `all`: bármi más is változott (cím, URL, láthatóság, sorrend, új vagy törölt oldal, menü, beállítás, fordítás, média, egyéb entitás), vagy nem állapítható meg, melyik oldal. Kézi ürítésnél és konzolról is ez jön.
+- `tags`: csak címkés ürítés történt.
+
+A `pages` hatókör nem tud arról, ha egy oldal tartalma máshol is megjelenik (pl. kiemelés a főoldalon, címkelista). Ha a frontend ilyet mutat, frissítse azokat is, rövid lejárattal fedje le, vagy hagyja figyelmen kívül a `scope`-ot.
 
 ### A fogadó oldal (példa: Next.js)
 
@@ -88,15 +98,24 @@ export async function POST(request: Request) {
         return new Response('forbidden', { status: 403 });
     }
 
-    // a payload: { event: 'content.changed', all: true, tags: [], occurred_at: '...' }
-    revalidatePath('/', 'layout');
+    const { scope, pages } = JSON.parse(body);
+    if (scope === 'pages') {
+        for (const page of pages) {
+            // az útvonalak a frontend saját szerkezete szerint
+            revalidatePath(`/${page.locale}/${page.url}`);
+            if (page.parentUrl !== null) {
+                revalidatePath(`/${page.locale}/${page.parentUrl}`);
+            }
+        }
+    } else {
+        revalidatePath('/', 'layout');
+    }
 
     return Response.json({ revalidated: true });
 }
 ```
 
-A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. A Symfony oldalon a konfiguráció: `url: 'https://pelda.hu/api/revalidate'`. Egy kérés egy teljes ürítést jelent (`all: true`), ezért az egész oldalt (`layout`) érdemes újragenerálni; ha célzott érvénytelenítés kell, a `NotificationPayloadEvent` listenerével a payload kiegészíthető az érintett útvonalakkal.
-
+A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. A Symfony oldalon a konfiguráció: `url: 'https://pelda.hu/api/revalidate'`.
 ## Tudnivalók
 
 - Minden válasz tárolódik, amit az alkalmazás maga `public`-nak jelöl (a `public` ezt jelenti).
@@ -127,3 +146,7 @@ A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. 
 ## 8.12.5
 
 - Új: `CacheHeaderListener::MAX_AGE_CAP` (`_http_cache_max_age_cap` kérésattribútum, másodperc): ha az oldal tartalma magától megváltozik (pl. időzített pagepart), az oldal ennél tovább nem tárolódik; 0 esetén nem tárolódik. A megadott `s-maxage`-et csak csökkenti.
+
+## 8.13.0
+
+- Célzott értesítés: a webhook payloadja `scope` és `pages` kulcsot kapott. A korábbi kulcsok nem változtak.
