@@ -59,6 +59,38 @@ class NotifyingPurgerTest extends TestCase
         );
     }
 
+    public function testTellsThePagesWhenOnlyTheyChanged(): void
+    {
+        $page = ['id' => 7, 'locale' => 'hu', 'url' => 'rolunk', 'parentUrl' => ''];
+        $purger = $this->purger();
+        $purger->purgeAllFor([]);
+        $purger->purgeAllFor([$page]);
+        $purger->purgeAllFor([$page]);
+        $purger->notify();
+
+        $body = json_decode($this->requests[0]['options']['body'], true);
+        $this->assertTrue($body['all']);
+        $this->assertSame('pages', $body['scope']);
+        $this->assertSame([$page], $body['pages']);
+    }
+
+    public function testAnyOtherChangeMakesTheScopeAll(): void
+    {
+        $purger = $this->purger();
+        $purger->purgeAllFor([['id' => 7, 'locale' => 'hu', 'url' => 'rolunk', 'parentUrl' => null]]);
+        $purger->purgeAll();
+        $purger->notify();
+        // a content change without a known page
+        $purger->purgeAllFor([]);
+        $purger->notify();
+
+        foreach ($this->requests as $request) {
+            $body = json_decode($request['options']['body'], true);
+            $this->assertSame('all', $body['scope']);
+            $this->assertSame([], $body['pages']);
+        }
+    }
+
     public function testNothingIsSentWithoutAPurge(): void
     {
         $this->purger()->notify();

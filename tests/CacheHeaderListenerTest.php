@@ -44,6 +44,33 @@ class CacheHeaderListenerTest extends TestCase
         $this->assertNotPublic($this->handle($this->pageRequest(PlainPage::class)));
     }
 
+    public function testTheMaxAgeCapShortensTheSharedMaxAge(): void
+    {
+        $request = $this->pageRequest(CachedPage::class);
+        $request->attributes->set(CacheHeaderListener::MAX_AGE_CAP, 45);
+
+        $response = $this->handle($request);
+
+        $this->assertTrue($response->headers->hasCacheControlDirective('public'));
+        $this->assertSame('45', $response->headers->getCacheControlDirective('s-maxage'));
+    }
+
+    public function testTheMaxAgeCapNeverExtendsTheSharedMaxAge(): void
+    {
+        $request = $this->pageRequest(CachedPage::class);
+        $request->attributes->set(CacheHeaderListener::MAX_AGE_CAP, 86400);
+
+        $this->assertSame('120', $this->handle($request)->headers->getCacheControlDirective('s-maxage'));
+    }
+
+    public function testAPageThatChangesRightNowIsNotCached(): void
+    {
+        $request = $this->pageRequest(CachedPage::class);
+        $request->attributes->set(CacheHeaderListener::MAX_AGE_CAP, 0);
+
+        $this->assertNotPublic($this->handle($request));
+    }
+
     public function testPreviewIsLeftAlone(): void
     {
         $request = $this->pageRequest(CachedPage::class);

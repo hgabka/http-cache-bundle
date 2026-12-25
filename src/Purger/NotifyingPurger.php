@@ -26,11 +26,17 @@ use const JSON_UNESCAPED_UNICODE;
  * The notification goes out once, after the response was sent (and in a worker after the message was handled), so
  * the saving of the content is neither slowed down nor failed by an unreachable target.
  */
-final class NotifyingPurger implements CachePurgerInterface, ResetInterface
+final class NotifyingPurger implements PageAwarePurgerInterface, ResetInterface
 {
     public const string EVENT = 'content.changed';
 
     private bool $all = false;
+
+    // something changed that may be seen anywhere
+    private bool $global = false;
+
+    /** @var array<string, array{id: int, locale: string, url: string, parentUrl: null|string}> */
+    private array $pages = [];
 
     /** @var array<string, true> */
     private array $tags = [];
@@ -51,6 +57,16 @@ final class NotifyingPurger implements CachePurgerInterface, ResetInterface
     {
         $this->inner->purgeAll();
         $this->all = true;
+        $this->global = true;
+    }
+
+    public function purgeAllFor(array $pages): void
+    {
+        $this->inner->purgeAll();
+        $this->all = true;
+        foreach ($pages as $page) {
+            $this->pages[$page['id'] . ':' . $page['locale']] = $page;
+        }
     }
 
     public function purgeTags(array $tags): void
@@ -69,13 +85,24 @@ final class NotifyingPurger implements CachePurgerInterface, ResetInterface
             return;
         }
 
+        // "pages": only these changed; no page is known or something else changed too: "all"
+        $scope = match (true) {
+            !$this->all => 'tags',
+            $this->global || [] === $this->pages => 'all',
+            default => 'pages',
+        };
+
         $payload = [
             'event' => self::EVENT,
             'all' => $this->all,
             'tags' => array_map('strval', array_keys($this->tags)),
             'occurred_at' => gmdate('c'),
+            'scope' => $scope,
+            'pages' => 'pages' === $scope ? array_values($this->pages) : [],
         ];
         $this->all = false;
+        $this->global = false;
+        $this->pages = [];
         $this->tags = [];
 
         foreach ($this->targets as $name => $target) {

@@ -27,6 +27,11 @@ use function is_string;
  */
 final readonly class CacheHeaderListener
 {
+    /**
+     * Request attribute (seconds, int): the content of the page changes by itself after this time (e.g. a scheduled
+     * pagepart), so the page must not be stored for longer. Anything may set it while the page is rendered.
+     */
+    public const string MAX_AGE_CAP = '_http_cache_max_age_cap';
     private const string HAS_FLASHES = '_http_cache_has_flashes';
 
     public function __construct(
@@ -78,6 +83,15 @@ final readonly class CacheHeaderListener
             || $request->attributes->has(TrackingTokenStorage::USED)
         ) {
             return;
+        }
+
+        $cap = $request->attributes->get(self::MAX_AGE_CAP);
+        if (is_int($cap)) {
+            $sharedMaxAge = min($sharedMaxAge, $cap);
+            // it changes right now: nothing to store
+            if ($sharedMaxAge <= 0) {
+                return;
+            }
         }
 
         $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');

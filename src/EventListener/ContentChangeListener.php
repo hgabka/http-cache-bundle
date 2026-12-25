@@ -5,6 +5,7 @@ namespace Hgabka\HttpCacheBundle\EventListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Hgabka\HttpCacheBundle\Purger\CachePurgerInterface;
+use Hgabka\HttpCacheBundle\Purger\PageAwarePurgerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -42,7 +43,17 @@ final class ContentChangeListener implements ResetInterface
 
     private bool $changed = false;
 
+    private bool $global = false;
+
+    /** @var array<string, array{id: int, locale: string, url: string, parentUrl: null|string}> the pages of this flush */
+    private array $pages = [];
+
     private bool $purged = false;
+
+    private bool $purgedGlobal = false;
+
+    /** @var array<string, array{id: int, locale: string, url: string, parentUrl: null|string}> */
+    private array $purgedPages = [];
 
     /**
      * @param list<string> $watched classes, interfaces or namespaces (ending with a backslash)
@@ -51,6 +62,7 @@ final class ContentChangeListener implements ResetInterface
         private readonly CachePurgerInterface $purger,
         private readonly array $watched = [],
         private readonly ?LoggerInterface $logger = null,
+        private readonly ChangeClassifier $classifier = new ChangeClassifier(),
     ) {
     }
 
@@ -59,20 +71,40 @@ final class ContentChangeListener implements ResetInterface
         $em = $args->getObjectManager();
         $uow = $em->getUnitOfWork();
 
-        $entities = [
-            ...array_values($uow->getScheduledEntityInsertions()),
-            ...array_values($uow->getScheduledEntityUpdates()),
-            ...array_values($uow->getScheduledEntityDeletions()),
-        ];
+        // [entity, is it an update]
+        $changes = [];
+        foreach ($uow->getScheduledEntityInsertions() as $entity) {
+            $changes[] = [$entity, false];
+        }
+        foreach ($uow->getScheduledEntityUpdates() as $entity) {
+            $changes[] = [$entity, true];
+        }
+        foreach ($uow->getScheduledEntityDeletions() as $entity) {
+            $changes[] = [$entity, false];
+        }
         foreach ([...array_values($uow->getScheduledCollectionUpdates()), ...array_values($uow->getScheduledCollectionDeletions())] as $collection) {
-            $entities[] = $collection->getOwner();
+            $changes[] = [$collection->getOwner(), true];
         }
 
-        foreach ($entities as $entity) {
-            if (null !== $entity && $this->isWatched($em->getClassMetadata($entity::class)->getName())) {
-                $this->changed = true;
+        foreach ($changes as [$entity, $isUpdate]) {
+            if (null === $entity) {
+                continue;
+            }
+            $class = $em->getClassMetadata($entity::class)->getName();
+            if (!$this->isWatched($class)) {
+                continue;
+            }
+
+            $this->changed = true;
+            $fields = $isUpdate ? array_map('strval', array_keys($uow->getEntityChangeSet($entity))) : [];
+            $pages = $this->classifier->classify($entity, $class, $isUpdate, $fields);
+            if (null === $pages) {
+                $this->global = true;
 
                 return;
+            }
+            foreach ($pages as $page) {
+                $this->pages[$page['id'] . ':' . $page['locale']] = $page;
             }
         }
     }
@@ -82,7 +114,11 @@ final class ContentChangeListener implements ResetInterface
         if ($this->changed) {
             $this->changed = false;
             $this->purged = true;
-            $this->purge();
+            $this->purgedGlobal = $this->purgedGlobal || $this->global;
+            $this->purgedPages = [...$this->purgedPages, ...$this->pages];
+            $this->purge($this->global, $this->pages);
+            $this->global = false;
+            $this->pages = [];
         }
     }
 
@@ -95,15 +131,19 @@ final class ContentChangeListener implements ResetInterface
     public function onTerminate(): void
     {
         if ($this->purged) {
-            $this->purged = false;
-            $this->purge();
+            $this->purge($this->purgedGlobal, $this->purgedPages);
+            $this->reset();
         }
     }
 
     public function reset(): void
     {
         $this->changed = false;
+        $this->global = false;
+        $this->pages = [];
         $this->purged = false;
+        $this->purgedGlobal = false;
+        $this->purgedPages = [];
     }
 
     private function isWatched(string $class): bool
@@ -123,10 +163,17 @@ final class ContentChangeListener implements ResetInterface
         return false;
     }
 
-    private function purge(): void
+    /**
+     * @param array<string, array{id: int, locale: string, url: string, parentUrl: null|string}> $pages
+     */
+    private function purge(bool $global, array $pages): void
     {
         try {
-            $this->purger->purgeAll();
+            if (!$global && $this->purger instanceof PageAwarePurgerInterface) {
+                $this->purger->purgeAllFor(array_values($pages));
+            } else {
+                $this->purger->purgeAll();
+            }
         } catch (Throwable $e) {
             // saving the content must not fail because of the cache
             $this->logger?->error('The HTTP cache could not be purged.', ['exception' => $e]);
