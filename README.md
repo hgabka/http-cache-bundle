@@ -116,6 +116,7 @@ export async function POST(request: Request) {
 ```
 
 A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. A Symfony oldalon a konfiguráció: `url: 'https://pelda.hu/api/revalidate'`.
+
 ## Tudnivalók
 
 - Minden válasz tárolódik, amit az alkalmazás maga `public`-nak jelöl (a `public` ezt jelenti).
@@ -139,14 +140,14 @@ A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. 
 - Új: `notify` beállítás, aláírt webhook a cache ürítése után. Az értesítés kérésenként egyszer megy ki, a válasz elküldése után, a mentést nem lassítja, a nem elérhető cél csak naplóba kerül. Lásd: „Értesítés külső rendszereknek”. Ehhez kell a `symfony/http-client`; `notify` nélkül semmi nem változik.
 - Új: `NotificationPayloadEvent`, amellyel a payload célonként átalakítható.
 
-## 8.12.1
+### 8.12.1
 
 - README: példa az értesítés fogadójára (Next.js route handler aláírás- és időbélyeg-ellenőrzéssel).
 
-## 8.12.5
+### 8.12.5
 
 - Új: `CacheHeaderListener::MAX_AGE_CAP` (`_http_cache_max_age_cap` kérésattribútum, másodperc): ha az oldal tartalma magától megváltozik (pl. időzített pagepart), az oldal ennél tovább nem tárolódik; 0 esetén nem tárolódik. A megadott `s-maxage`-et csak csökkenti.
 
-## 8.13.0
+### 8.13.0
 
 - Célzott értesítés: a webhook payloadja `scope` és `pages` kulcsot kapott. A korábbi kulcsok nem változtak.
