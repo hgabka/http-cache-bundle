@@ -126,28 +126,28 @@ A `REVALIDATE_SECRET` ugyanaz, mint a `hgabka_http_cache.notify.<név>.secret`. 
 
 ## Változások
 
-### 8.10.0
-- Első kiadás.
+### 8.13.0
 
-### 8.11.0
-- Az admin gomb helyett „Cache” csoport a bal oldali menüben. A `hgabka_http_cache.block.purge` blokk megszűnt: a `sonata_admin.yaml`-ból törölni kell.
-- Javítás: ha a látogató sessionjében egy másik (pl. admin) űrlap CSRF tokenje volt, egyik oldal sem került a cache-be. Most csak a tokent ténylegesen használó oldal marad ki.
-
-### 8.11.1
-- A `cache:clear` a HTTP cache-t is üríti (eddig megmaradt, helyben frissített szerveren telepítés után a régi oldalak látszottak).
-
-### 8.12.0
-- Új: `notify` beállítás, aláírt webhook a cache ürítése után. Az értesítés kérésenként egyszer megy ki, a válasz elküldése után, a mentést nem lassítja, a nem elérhető cél csak naplóba kerül. Lásd: „Értesítés külső rendszereknek”. Ehhez kell a `symfony/http-client`; `notify` nélkül semmi nem változik.
-- Új: `NotificationPayloadEvent`, amellyel a payload célonként átalakítható.
-
-### 8.12.1
-
-- README: példa az értesítés fogadójára (Next.js route handler aláírás- és időbélyeg-ellenőrzéssel).
+- Célzott értesítés: a webhook payloadja `scope` és `pages` kulcsot kapott. A korábbi kulcsok nem változtak.
 
 ### 8.12.5
 
 - Új: `CacheHeaderListener::MAX_AGE_CAP` (`_http_cache_max_age_cap` kérésattribútum, másodperc): ha az oldal tartalma magától megváltozik (pl. időzített pagepart), az oldal ennél tovább nem tárolódik; 0 esetén nem tárolódik. A megadott `s-maxage`-et csak csökkenti.
 
-### 8.13.0
+### 8.12.1
 
-- Célzott értesítés: a webhook payloadja `scope` és `pages` kulcsot kapott. A korábbi kulcsok nem változtak.
+- README: példa az értesítés fogadójára (Next.js route handler aláírás- és időbélyeg-ellenőrzéssel).
+
+### 8.12.0
+- Új: `notify` beállítás, aláírt webhook a cache ürítése után. Az értesítés kérésenként egyszer megy ki, a válasz elküldése után, a mentést nem lassítja, a nem elérhető cél csak naplóba kerül. Lásd: „Értesítés külső rendszereknek”. Ehhez kell a `symfony/http-client`; `notify` nélkül semmi nem változik.
+- Új: `NotificationPayloadEvent`, amellyel a payload célonként átalakítható.
+
+### 8.11.1
+- A `cache:clear` a HTTP cache-t is üríti (eddig megmaradt, helyben frissített szerveren telepítés után a régi oldalak látszottak).
+
+### 8.11.0
+- Az admin gomb helyett „Cache” csoport a bal oldali menüben. A `hgabka_http_cache.block.purge` blokk megszűnt: a `sonata_admin.yaml`-ból törölni kell.
+- Javítás: ha a látogató sessionjében egy másik (pl. admin) űrlap CSRF tokenje volt, egyik oldal sem került a cache-be. Most csak a tokent ténylegesen használó oldal marad ki.
+
+### 8.10.0
+- Első kiadás.
